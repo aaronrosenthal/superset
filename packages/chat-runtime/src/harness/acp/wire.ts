@@ -1,3 +1,4 @@
+import { subagentStatusSchema } from "@superset/chat/protocol";
 import { z } from "zod";
 
 /**
@@ -31,6 +32,7 @@ export type AcpContentBlock = z.infer<typeof acpContentBlockSchema>;
 export const acpInitializeResponseSchema = z.looseObject({
 	protocolVersion: z.number().optional(),
 	agentInfo: z.looseObject({ name: z.string().optional() }).optional(),
+	info: z.looseObject({ name: z.string().optional() }).optional(),
 	agentCapabilities: z.looseObject({}).optional(),
 	capabilities: z.looseObject({}).optional(),
 	authMethods: z.array(z.unknown()).optional(),
@@ -42,8 +44,28 @@ export const acpInitializeResponseSchema = z.looseObject({
 });
 export type AcpInitializeResponse = z.infer<typeof acpInitializeResponseSchema>;
 
+export const acpListSessionsResponseSchema = z.looseObject({
+	sessions: z.array(
+		z.looseObject({
+			sessionId: z.string().min(1),
+			cwd: z.string().min(1),
+			title: z.string().nullable().optional(),
+			updatedAt: z.string().nullable().optional(),
+		}),
+	),
+	nextCursor: z.string().nullable().optional(),
+});
+
 export const acpNewSessionResponseSchema = z.looseObject({
 	sessionId: z.string().min(1),
+	models: z
+		.object({
+			availableModels: z.array(
+				z.object({ modelId: z.string(), name: z.string() }),
+			),
+		})
+		.optional()
+		.catch(undefined),
 	modes: z
 		.looseObject({
 			currentModeId: z.string().optional(),
@@ -54,15 +76,40 @@ export const acpNewSessionResponseSchema = z.looseObject({
 		.optional(),
 });
 
+export const acpPromptUsageSchema = z.looseObject({
+	inputTokens: z.number().nonnegative(),
+	outputTokens: z.number().nonnegative(),
+	cachedReadTokens: z.number().nonnegative().nullish(),
+});
+export type AcpPromptUsage = z.infer<typeof acpPromptUsageSchema>;
+
 export const acpPromptResponseSchema = z.looseObject({
-	stopReason: z.string(),
+	stopReason: z.string().optional(),
+	messageId: z.string().optional(),
+	usage: acpPromptUsageSchema.optional().catch(undefined),
 });
 
 export const acpUsageUpdateSchema = z.looseObject({
+	used: z.number().nonnegative().optional().catch(undefined),
+	size: z.number().positive().optional().catch(undefined),
 	cost: z.unknown().optional(),
+	_meta: z
+		.looseObject({
+			"_claude/rateLimit": z.unknown().optional(),
+			"_claude/model": z.unknown().optional(),
+		})
+		.nullish()
+		.catch(undefined),
+});
+export type AcpUsageUpdate = z.infer<typeof acpUsageUpdateSchema>;
+
+export const acpUsdCostSchema = z.looseObject({
+	amount: z.number().nonnegative(),
+	currency: z.literal("USD"),
 });
 
 export const ACP_STEERING_METHOD = "_session/steering";
+export const SUBAGENT_BACKGROUND_METHOD = "_sh.superset/subagent/background";
 
 export const acpSteeringResponseSchema = z.looseObject({
 	outcome: z.string(),
@@ -92,6 +139,10 @@ const acpToolCallContentSchema = z.looseObject({
 		.looseObject({ format: z.string().optional(), text: z.string() })
 		.nullable()
 		.optional(),
+	_meta: z
+		.looseObject({ kind: z.string().optional() })
+		.optional()
+		.catch(undefined),
 });
 export type AcpToolCallContent = z.infer<typeof acpToolCallContentSchema>;
 
@@ -185,6 +236,30 @@ export const acpPlanUpdateSchema = z.looseObject({
 	}),
 });
 
+export const acpCompactionStatusSchema = z.enum([
+	"in_progress",
+	"completed",
+	"failed",
+	"cancelled",
+]);
+export type AcpCompactionStatus = z.infer<typeof acpCompactionStatusSchema>;
+
+export const acpCompactionUpdateSchema = z.looseObject({
+	compactionId: z.string().min(1),
+	status: acpCompactionStatusSchema,
+	error: z.string().nullable().optional(),
+});
+
+export const acpCompactionSummaryChunkSchema = z.looseObject({
+	compactionId: z.string().min(1),
+});
+
+export const acpNoticeSchema = z.looseObject({
+	severity: z.string(),
+	title: z.string().min(1),
+	description: z.string().nullable().optional(),
+});
+
 /**
  * v2 `state_update`: a snapshot of the agent's foreground work, not a mode.
  * `idle` carries the stop reason that ended it.
@@ -192,6 +267,14 @@ export const acpPlanUpdateSchema = z.looseObject({
 export const acpStateUpdateSchema = z.looseObject({
 	state: z.string(),
 	stopReason: z.string().nullable().optional(),
+	error: z
+		.looseObject({
+			code: z.number().optional(),
+			message: z.string().optional(),
+			data: z.unknown().optional(),
+		})
+		.nullable()
+		.optional(),
 });
 
 /**
@@ -202,9 +285,60 @@ export const acpSubagentUpdateSchema = z.looseObject({
 	sessionId: z.string().min(1),
 	title: z.string().nullable().optional(),
 	description: z.string().nullable().optional(),
-	state: z.looseObject({ state: z.string() }).nullable().optional(),
+	state: z
+		.looseObject({
+			state: z.string(),
+			stopReason: z.string().nullable().optional(),
+		})
+		.nullable()
+		.optional(),
+	capabilities: z
+		.looseObject({
+			cancel: z.unknown().optional(),
+			_meta: z
+				.looseObject({
+					"sh.superset": z
+						.looseObject({
+							prompt: z.unknown().optional(),
+							background: z.unknown().optional(),
+						})
+						.nullable()
+						.optional(),
+				})
+				.nullable()
+				.optional(),
+		})
+		.nullable()
+		.optional(),
+	_meta: z
+		.looseObject({
+			"sh.superset": z
+				.looseObject({
+					toolCallId: z.string().min(1).optional(),
+					name: z.string().min(1).optional().catch(undefined),
+					status: subagentStatusSchema.optional().catch(undefined),
+				})
+				.nullable()
+				.optional(),
+		})
+		.nullable()
+		.optional(),
 });
 export type AcpSubagentUpdate = z.infer<typeof acpSubagentUpdateSchema>;
+
+export const acpSessionMessageSchema = z.looseObject({
+	messageId: z.string().min(1),
+	senderSessionId: z.string().min(1),
+	recipientSessionId: z.string().min(1),
+	content: z.array(acpContentBlockSchema).nullable().optional(),
+});
+
+export const acpSessionMessageChunkSchema = z.looseObject({
+	messageId: z.string().min(1),
+	senderSessionId: z.string().min(1),
+	recipientSessionId: z.string().min(1),
+	content: acpContentBlockSchema,
+});
 
 export const acpSessionInfoUpdateSchema = z.looseObject({
 	title: z.string().nullable().optional(),
@@ -292,6 +426,17 @@ export type AcpPermissionOption = z.infer<typeof acpPermissionOptionSchema>;
 export const acpRequestPermissionParamsSchema = z.looseObject({
 	sessionId: z.string().min(1),
 	toolCall: acpToolCallUpdateSchema.partial({ toolCallId: true }).optional(),
+	title: z.string().nullable().optional(),
+	description: z.string().nullable().optional(),
+	subject: z
+		.looseObject({
+			toolCall: z
+				.looseObject({ title: z.string().nullable().optional() })
+				.nullable()
+				.optional(),
+		})
+		.nullable()
+		.optional(),
 	options: z.array(acpPermissionOptionSchema),
 });
 export type AcpRequestPermissionParams = z.infer<
@@ -326,6 +471,7 @@ export const acpCreateElicitationParamsSchema = z.looseObject({
 	sessionId: z.string().min(1).optional(),
 	mode: z.string().optional(),
 	message: z.string(),
+	url: z.string().optional(),
 	toolCallId: z.string().min(1).optional(),
 	requestedSchema: z
 		.looseObject({

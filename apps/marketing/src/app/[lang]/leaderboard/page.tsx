@@ -1,13 +1,17 @@
 import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { getI18nInstance } from "@superset/i18n/server";
-import { COMPANY } from "@superset/shared/constants";
+import { BRAND } from "@superset/shared/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { LeaderboardHeader } from "@/app/[lang]/components/LeaderboardHeader";
 import { LeaderboardLayout } from "@/app/[lang]/components/LeaderboardLayout";
-import { localeUrl, localizedAlternates } from "@/app/[lang]/metadata";
+import {
+	localeUrl,
+	localizedAlternates,
+	pageOpenGraph,
+} from "@/app/[lang]/metadata";
 import {
 	fetchStandings,
 	fetchStats,
@@ -27,22 +31,22 @@ export async function generateMetadata(): Promise<Metadata> {
 	const description = i18n._(
 		msg({
 			message:
-				"How much agent work engineers are actually running — tokens, cost, models and sessions, published by people who opted in.",
+				"How much agent work engineers run, on the Paradev leaderboard: tokens, cost, models, and sessions, published by people who opted in.",
 		}),
 	);
 	return {
 		title,
 		description,
 		alternates: localizedAlternates(lang, "/leaderboard"),
-		openGraph: {
-			title: `${title} | ${COMPANY.NAME}`,
+		openGraph: pageOpenGraph({
+			title: `${title} | ${BRAND.NAME}`,
 			description,
 			url: localeUrl(lang, "/leaderboard"),
 			images: ["/og-image.png"],
-		},
+		}),
 		twitter: {
 			card: "summary_large_image",
-			title: `${title} | ${COMPANY.NAME}`,
+			title: `${title} | ${BRAND.NAME}`,
 			description,
 			images: ["/og-image.png"],
 		},

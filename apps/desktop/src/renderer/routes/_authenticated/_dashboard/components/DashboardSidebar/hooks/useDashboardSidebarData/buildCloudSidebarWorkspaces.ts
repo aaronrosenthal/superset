@@ -1,3 +1,4 @@
+import type { CloudWorkspaceStatus } from "@superset/db/schema";
 import { sortByLastAgentMessage } from "@superset/shared/cloud-workspace-groups";
 import type {
 	PullRequestCheck,
@@ -7,8 +8,8 @@ import type {
 } from "@superset/shared/pull-request";
 import { resolveProjectIconUrl } from "renderer/hooks/host-projects/resolveProjectIconUrl";
 import { cloudRepoProjectId } from "renderer/lib/github/cloudRepoProjectId";
-import { cloudPullRequestRefKey } from "renderer/routes/_authenticated/_dashboard/hooks/useCloudPullRequests";
-import { getV2WorkspaceDisplayName } from "renderer/utils/getV2WorkspaceDisplayName";
+import { cloudWorkspaceTitle } from "renderer/routes/_authenticated/_dashboard/utils/cloudWorkspaceTitle";
+import { getWorkspaceDisplayName } from "renderer/utils/getWorkspaceDisplayName";
 import type {
 	DashboardSidebarWorkspace,
 	DashboardSidebarWorkspacePullRequest,
@@ -21,8 +22,9 @@ export interface CloudSidebarWorkspaceInput {
 	createdAt: Date;
 	updatedAt: Date;
 	agentStatusAt: Date | null;
-	createdBy: { userId: string } | null;
-	status?: "provisioning" | "ready" | "failed" | "deleted";
+	createdBy: { userId: string; name: string; image: string | null } | null;
+	status?: CloudWorkspaceStatus;
+	prompt?: string | null;
 }
 
 export interface CloudSidebarPullRequestInput {
@@ -85,8 +87,11 @@ export interface BuildCloudSidebarWorkspacesParams {
 	repoFullNameById: ReadonlyMap<string, string>;
 	/** Live branch per cloud workspace id, for the ones whose sandbox is a host. */
 	branchById: ReadonlyMap<string, string>;
-	/** Keyed by {@link cloudPullRequestRefKey}. */
-	pullRequestsByRef: ReadonlyMap<string, CloudSidebarPullRequestInput>;
+	/** Per cloud workspace id, the one to show first. */
+	pullRequestsById: ReadonlyMap<
+		string,
+		readonly CloudSidebarPullRequestInput[]
+	>;
 	/** Name of the stand-in project for rows whose repo isn't known yet. */
 	unknownRepoProjectName: string;
 }
@@ -111,7 +116,7 @@ export function buildCloudSidebarWorkspaces({
 	projects,
 	repoFullNameById,
 	branchById,
-	pullRequestsByRef,
+	pullRequestsById,
 	unknownRepoProjectName,
 }: BuildCloudSidebarWorkspacesParams): CloudSidebarWorkspacesLayout {
 	const projectIdByRepo = new Map<string, string>();
@@ -134,11 +139,7 @@ export function buildCloudSidebarWorkspaces({
 			? projectIdByRepo.get(repoFullName.toLowerCase())
 			: undefined;
 		const projectId = existingProjectId ?? cloudRepoProjectId(repoFullName);
-		const pullRequest = repoFullName
-			? pullRequestsByRef.get(
-					cloudPullRequestRefKey({ repoFullName, headBranch: branch }),
-				)
-			: undefined;
+		const pullRequest = pullRequestsById.get(workspace.id)?.[0];
 
 		const row: DashboardSidebarWorkspace = {
 			id: workspace.id,
@@ -148,7 +149,10 @@ export function buildCloudSidebarWorkspaces({
 			type: "worktree",
 			hostIsOnline: null,
 			accentColor: null,
-			name: getV2WorkspaceDisplayName({ name: workspace.name, branch }),
+			name: getWorkspaceDisplayName({
+				name: cloudWorkspaceTitle(workspace),
+				branch,
+			}),
 			branch,
 			pullRequest: pullRequest ? toSidebarPullRequest(pullRequest) : null,
 			repoUrl: repoFullName ? `https://github.com/${repoFullName}` : null,
@@ -158,13 +162,18 @@ export function buildCloudSidebarWorkspaces({
 			behindCount: null,
 			createdAt: workspace.createdAt,
 			updatedAt: workspace.updatedAt,
-			lastActivityAt: workspace.agentStatusAt?.getTime() ?? null,
+			lastActivityAt: (
+				workspace.agentStatusAt ?? workspace.createdAt
+			).getTime(),
 			taskId: null,
 			isPinned: false,
 			pendingTransaction: null,
 			isMine: userId !== null && workspace.createdBy?.userId === userId,
+			creator: workspace.createdBy,
 			sandboxStatus:
-				workspace.status === "provisioning" || workspace.status === "failed"
+				workspace.status === "provisioning" ||
+				workspace.status === "failed" ||
+				workspace.status === "asleep"
 					? workspace.status
 					: null,
 		};

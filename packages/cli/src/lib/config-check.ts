@@ -42,7 +42,12 @@ function isNonEmptyString(value: unknown): value is string {
 
 // Exhaustive over the auth block for the same reason as CHECKS below.
 const AUTH_KEYS: { [K in keyof NonNullable<SupersetConfig["auth"]>]-?: true } =
-	{ accessToken: true, refreshToken: true, expiresAt: true };
+	{
+		accessToken: true,
+		refreshToken: true,
+		expiresAt: true,
+		refreshStartedAt: true,
+	};
 
 function checkAuth(value: unknown, now: number): FieldCheck {
 	if (!isPlainObject(value)) {
@@ -56,6 +61,26 @@ function checkAuth(value: unknown, now: number): FieldCheck {
 	const hasRefresh = isNonEmptyString(value.refreshToken);
 	if (value.refreshToken !== undefined && !hasRefresh) {
 		issues.push(error("`auth.refreshToken` must be a non-empty string"));
+	}
+	if (
+		value.refreshStartedAt !== undefined &&
+		(typeof value.refreshStartedAt !== "number" ||
+			!Number.isFinite(value.refreshStartedAt))
+	) {
+		issues.push(
+			error(
+				"`auth.refreshStartedAt` must be a finite number (ms since the epoch)",
+			),
+		);
+	} else if (
+		typeof value.refreshStartedAt === "number" &&
+		value.refreshStartedAt > now
+	) {
+		issues.push(
+			warning(
+				"`auth.refreshStartedAt` is in the future: if it is more than 5 minutes ahead, the next command drops the refresh token (run: paradev auth login)",
+			),
+		);
 	}
 	for (const key of Object.keys(value)) {
 		if (!Object.hasOwn(AUTH_KEYS, key)) {
@@ -87,7 +112,7 @@ function checkAuth(value: unknown, now: number): FieldCheck {
 			usable = false;
 			issues.push(
 				warning(
-					`\`auth.expiresAt\` ${when} and there is no refresh token: the next command fails with "Session expired" (run: superset auth login)`,
+					`\`auth.expiresAt\` ${when} and there is no refresh token: the next command fails with "Session expired" (run: paradev auth login)`,
 				),
 			);
 		}
@@ -107,7 +132,7 @@ function checkApiKey(value: unknown): FieldCheck {
 			? []
 			: [
 					warning(
-						"`apiKey` does not look like a Superset API key (expected an sk_ prefix)",
+						"`apiKey` does not look like a Paradev API key (expected an sk_ prefix)",
 					),
 				],
 		credential: true,
@@ -181,7 +206,7 @@ export function checkConfig(
 	if (!loggedIn && parsed.auth === undefined && parsed.apiKey === undefined) {
 		issues.push(
 			warning(
-				"No `auth` or `apiKey`: this file holds no login (run: superset auth login)",
+				"No `auth` or `apiKey`: this file holds no login (run: paradev auth login)",
 			),
 		);
 	}

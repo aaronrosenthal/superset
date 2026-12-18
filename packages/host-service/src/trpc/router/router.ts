@@ -1,4 +1,6 @@
 import { router } from "../index";
+import { agentJobsRouter } from "./agent-jobs";
+import { agentRouterRouter } from "./agent-router";
 import { agentToolingRouter } from "./agent-tooling";
 import { agentsRouter } from "./agents";
 import { attachmentsRouter } from "./attachments";
@@ -19,9 +21,11 @@ import { portsRouter } from "./ports";
 import { projectRouter } from "./project";
 import { pullRequestsRouter } from "./pull-requests";
 import { sandboxRouter } from "./sandbox";
+import { sessionsRouter } from "./sessions";
 import { settingsRouter } from "./settings";
 import { systemRouter } from "./system";
 import { tagFoldersRouter } from "./tag-folders";
+import { teleportRouter } from "./teleport";
 import { terminalRouter } from "./terminal";
 import { terminalAgentsRouter } from "./terminal-agents";
 import { usageRouter } from "./usage";
@@ -32,6 +36,9 @@ import { workspacesRouter } from "./workspaces";
 
 export const appRouter = router({
 	agents: agentsRouter,
+	agentJobs: agentJobsRouter,
+	agentRouter: agentRouterRouter,
+	sessions: sessionsRouter,
 	agentTooling: agentToolingRouter,
 	attachments: attachmentsRouter,
 	browser: browserRouter,
@@ -54,6 +61,7 @@ export const appRouter = router({
 	sandbox: sandboxRouter,
 	settings: settingsRouter,
 	system: systemRouter,
+	teleport: teleportRouter,
 	terminal: terminalRouter,
 	terminalAgents: terminalAgentsRouter,
 	usage: usageRouter,

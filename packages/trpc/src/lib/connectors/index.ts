@@ -6,7 +6,11 @@ import {
 } from "@superset/shared/connectors";
 import { generateCodeChallenge } from "better-auth/oauth2";
 import { credentialFetch, readPath } from "../../router/plugins/manifest";
-import { forgetClient, resolveClientIdentity } from "./client-identity";
+import {
+	type ClientFor,
+	forgetClient,
+	resolveClientIdentity,
+} from "./client-identity";
 import { discoverServer, sameIssuer } from "./discovery";
 
 const TEMPLATE = /\$\{(env|params|config)\.([\w.-]+)\}/g;
@@ -109,6 +113,7 @@ export async function resolveEndpoints(
 	slug: string,
 	method: ConnectorMethod,
 	redirectUri: string,
+	client: ClientFor,
 ): Promise<ResolvedEndpoints> {
 	if (method.type !== "oauth2")
 		throw new Error(`Connector "${slug}" is not an oauth2 method.`);
@@ -124,6 +129,7 @@ export async function resolveEndpoints(
 			server,
 			method,
 			redirectUri,
+			client,
 		);
 		return {
 			authorizationEndpoint: server.metadata.authorization_endpoint,
@@ -174,7 +180,13 @@ export interface AuthorizeTarget {
 export async function authorizeUrl(
 	slug: string,
 	method: ConnectorMethod,
-	options: { redirectUri: string; state: string; codeVerifier?: string | null },
+	options: {
+		redirectUri: string;
+		state: string;
+		codeVerifier?: string | null;
+		/** Already resolved by the caller, so the URL names the client it recorded. */
+		endpoints?: ResolvedEndpoints;
+	},
 ): Promise<AuthorizeTarget> {
 	const env = connectorEnv(slug, method);
 
@@ -189,7 +201,10 @@ export async function authorizeUrl(
 
 	const endpoints =
 		method.type === "oauth2"
-			? await resolveEndpoints(slug, method, options.redirectUri)
+			? (options.endpoints ??
+				(await resolveEndpoints(slug, method, options.redirectUri, {
+					newGrant: true,
+				})))
 			: null;
 
 	const base =
@@ -243,6 +258,8 @@ export interface ConnectorTokens {
 	scopes: string[] | null;
 	stored: Record<string, unknown>;
 	raw: Record<string, unknown>;
+	/** The dynamic client the grant was issued to. */
+	clientId?: string;
 }
 
 export class IssuerMismatchError extends Error {}
@@ -280,6 +297,8 @@ export async function exchangeCode(
 		codeVerifier?: string | null;
 		params?: Record<string, string | undefined>;
 		issuer?: string | null;
+		/** The client the authorize request went out as; null when the flow did not record it. */
+		clientId: string | null;
 	},
 ): Promise<ConnectorTokens> {
 	if (method.type === "api_key")
@@ -287,7 +306,9 @@ export async function exchangeCode(
 
 	const endpoints =
 		method.type === "oauth2"
-			? await resolveEndpoints(slug, method, options.redirectUri)
+			? await resolveEndpoints(slug, method, options.redirectUri, {
+					issuedTo: options.clientId,
+				})
 			: null;
 	if (endpoints)
 		assertRespondingIssuer(slug, endpoints, options.issuer ?? null);
@@ -378,6 +399,7 @@ export async function exchangeCode(
 				: null,
 		stored,
 		raw: payload,
+		...(endpoints?.issuer ? { clientId } : {}),
 	};
 }
 
@@ -563,6 +585,41 @@ function shapeOf(value: unknown): unknown {
 	return typeof value;
 }
 
+const ACCESS_TOKEN_CLAIMS = "access_token_claims";
+
+function decodeJwtPart(
+	part: string | undefined,
+): Record<string, unknown> | null {
+	if (!part) return null;
+	try {
+		const value: unknown = JSON.parse(
+			Buffer.from(part, "base64url").toString("utf8"),
+		);
+		return value && typeof value === "object" && !Array.isArray(value)
+			? (value as Record<string, unknown>)
+			: null;
+	} catch {
+		return null;
+	}
+}
+
+/** Unverified on purpose: the token came straight from the token endpoint, and its claims only name the account. */
+function accessTokenClaims(
+	accessToken: string,
+): Record<string, unknown> | null {
+	const parts = accessToken.split(".");
+	if (parts.length !== 3 || !decodeJwtPart(parts[0])) return null;
+	return decodeJwtPart(parts[1]);
+}
+
+function readsAccessTokenClaims(path: string): boolean {
+	return (
+		path === `$.${ACCESS_TOKEN_CLAIMS}` ||
+		path.startsWith(`$.${ACCESS_TOKEN_CLAIMS}.`) ||
+		path.startsWith(`$.${ACCESS_TOKEN_CLAIMS}[`)
+	);
+}
+
 export async function probeIdentity(
 	slug: string,
 	method: ConnectorMethod,
@@ -615,15 +672,20 @@ export async function probeIdentity(
 		payload = tokenPayload;
 	}
 
+	const claims = accessTokenClaims(accessToken);
+	const sourceOf = (path: string): unknown =>
+		claims && readsAccessTokenClaims(path)
+			? { [ACCESS_TOKEN_CLAIMS]: claims }
+			: payload;
 	const read = (path: string): string | null => {
-		const value = readPath(payload, path);
+		const value = readPath(sourceOf(path), path);
 		return value === undefined || value === null ? null : String(value);
 	};
 
 	const accountId = read(probe.account.id);
 	if (!accountId)
 		throw new Error(
-			`Connector "${slug}" identity probe returned nothing at ${probe.account.id}. The result has the shape ${JSON.stringify(shapeOf(payload)).slice(0, 800)}`,
+			`Connector "${slug}" identity probe returned nothing at ${probe.account.id}. The result has the shape ${JSON.stringify(shapeOf(sourceOf(probe.account.id))).slice(0, 800)}`,
 		);
 
 	const userId = probe.user ? read(probe.user.id) : null;
@@ -663,8 +725,10 @@ export {
 	connectionBotToken,
 	connectionById,
 	connectorConnections,
+	grantSharedWithAnotherConnection,
 	orgConnection,
 	userConnection,
+	userConnections,
 } from "./lookup";
 export {
 	ConnectorUnavailableError,

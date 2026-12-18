@@ -10,7 +10,11 @@ import { emitRealtimeNudge } from "@/lib/realtime/nudgeBus";
 import type { CloudWorkspaceRow } from "../useCloudWorkspaces";
 import { patchCloudWorkspaceRows } from "./patchCloudWorkspaceRows";
 
-const ALL_KINDS: readonly RealtimeNudgeKind[] = ["hosts", "cloud_workspaces"];
+const ALL_KINDS: readonly RealtimeNudgeKind[] = [
+	"hosts",
+	"cloud_workspaces",
+	"pull_requests",
+];
 
 function invalidate(
 	queryClient: QueryClient,
@@ -27,6 +31,11 @@ function invalidate(
 			case "cloud_workspaces":
 				void queryClient.invalidateQueries({
 					queryKey: ["cloud", "cloudWorkspace"],
+				});
+				break;
+			case "pull_requests":
+				void queryClient.invalidateQueries({
+					queryKey: ["cloud", "cloudWorkspace", "pullRequests", organizationId],
 				});
 				break;
 		}
@@ -47,7 +56,7 @@ function patch(
 
 /**
  * One socket to the realtime Worker while signed in. The API sends a nudge
- * after it writes hosts or cloud workspaces: a kind refetches, a patch edits
+ * after it writes hosts, cloud workspaces or pull requests: a kind refetches, a patch edits
  * the cached rows in place.
  */
 export function useRealtimeNudges(): void {
@@ -64,7 +73,7 @@ export function useRealtimeNudges(): void {
 				invalidate(queryClient, organizationId, message.kinds);
 				emitRealtimeNudge(message);
 			},
-			onReopen: () => invalidate(queryClient, organizationId, ALL_KINDS),
+			onOpen: () => invalidate(queryClient, organizationId, ALL_KINDS),
 		});
 	}, [organizationId, queryClient]);
 }

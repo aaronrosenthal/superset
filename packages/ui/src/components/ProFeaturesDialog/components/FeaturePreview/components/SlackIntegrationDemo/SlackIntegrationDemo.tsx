@@ -10,7 +10,7 @@ const MESSAGES = [
 	},
 	{
 		id: "2",
-		author: "Superset",
+		author: "Paradev",
 		text: "Created LIN-248 and linked the thread.",
 	},
 ];
@@ -18,7 +18,7 @@ const MESSAGES = [
 export function SlackIntegrationDemo() {
 	return (
 		<div className="flex h-full w-full items-center justify-center">
-			<div className="w-[300px] overflow-hidden rounded-lg border border-border bg-card/90 shadow-2xl backdrop-blur-sm">
+			<div className="w-[300px] max-w-[calc(100%-2rem)] overflow-hidden rounded-lg border border-border bg-card/90 shadow-2xl backdrop-blur-sm">
 				<div className="flex items-center justify-between border-border/50 border-b bg-muted/80 px-4 py-3">
 					<div className="flex items-center gap-2">
 						<FaSlack className="size-4 text-violet-400" />
@@ -35,7 +35,7 @@ export function SlackIntegrationDemo() {
 					{MESSAGES.map((message) => (
 						<div key={message.id} className="flex gap-3">
 							<div className="flex size-7 shrink-0 items-center justify-center rounded bg-foreground/10 font-semibold text-[10px] text-foreground/90">
-								{message.author === "Superset" ? "S" : "M"}
+								{message.author === "Paradev" ? "P" : "M"}
 							</div>
 							<div className="min-w-0 flex-1">
 								<div className="font-medium text-foreground text-xs">
@@ -49,7 +49,7 @@ export function SlackIntegrationDemo() {
 					))}
 
 					<div className="rounded-md border border-emerald-500/20 bg-emerald-500/10 px-3 py-2">
-						<div className="flex items-center gap-2 text-emerald-300 text-xs">
+						<div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 text-xs">
 							<HiCheck className="size-3.5" />
 							<span className="font-medium">
 								<Trans>Task synced to Linear</Trans>

@@ -1,4 +1,5 @@
 import { boolean, CLIError, positional, string } from "@superset/cli-framework";
+import { readPublicEnv } from "@superset/shared/public-env";
 import { command } from "../../../lib/command";
 import { resolveHostClient } from "../../../lib/resolve-host-client";
 
@@ -10,11 +11,9 @@ function clickTarget(options: {
 }) {
 	const fromEnv = !options.host;
 	const workspaceId =
-		options.workspace ??
-		(fromEnv ? process.env.SUPERSET_WORKSPACE_ID : undefined);
+		options.workspace ?? (fromEnv ? readPublicEnv("WORKSPACE_ID") : undefined);
 	const terminalId =
-		options.terminal ??
-		(fromEnv ? process.env.SUPERSET_TERMINAL_ID : undefined);
+		options.terminal ?? (fromEnv ? readPublicEnv("TERMINAL_ID") : undefined);
 	return workspaceId && terminalId ? { workspaceId, terminalId } : undefined;
 }
 
@@ -51,8 +50,8 @@ export default command({
 					/No procedure found on path "?notifications\.show/.test(error.message)
 				) {
 					throw new CLIError(
-						"This host is too old for `superset notifications show`",
-						"Update the Superset desktop app on that host",
+						"This host is too old for `paradev notifications show`",
+						"Update the Paradev desktop app on that host",
 					);
 				}
 				throw error;
@@ -60,7 +59,7 @@ export default command({
 		if (!result.shown) {
 			throw new CLIError(
 				"The desktop app could not show a notification",
-				"Notifications are not supported or are turned off for Superset in system settings",
+				"Notifications are not supported or are turned off for Paradev in system settings",
 			);
 		}
 		return {

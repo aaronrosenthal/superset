@@ -1,13 +1,18 @@
 import { msg } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { getI18nInstance } from "@superset/i18n/server";
-import { COMPANY } from "@superset/shared/constants";
+import { BRAND } from "@superset/shared/brand";
+import { isProfileHandle } from "@superset/trpc/leaderboard-reserved-handles";
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { LeaderboardBackLink } from "@/app/[lang]/components/LeaderboardBackLink";
 import { LeaderboardHeader } from "@/app/[lang]/components/LeaderboardHeader";
 import { LeaderboardLayout } from "@/app/[lang]/components/LeaderboardLayout";
-import { localeUrl, localizedAlternates } from "@/app/[lang]/metadata";
+import {
+	localeUrl,
+	localizedAlternates,
+	pageOpenGraph,
+} from "@/app/[lang]/metadata";
 import { fetchParticipant } from "@/app/[lang]/utils/fetchLeaderboard";
 import { initServerI18n } from "@/app/i18n-server";
 import { FightArena } from "./components/FightArena";
@@ -46,6 +51,7 @@ async function resolveFighter(handle?: string): Promise<Fighter | null> {
 
 	const house = HOUSE_FIGHTERS.find((entry) => entry.handle === normalized);
 	if (house) return house;
+	if (!isProfileHandle(normalized)) return null;
 
 	const profile = await loadParticipant(normalized);
 	return profile ? fromParticipant(profile) : null;
@@ -75,15 +81,15 @@ export async function generateMetadata({
 		title,
 		description,
 		alternates: localizedAlternates(lang, "/fight"),
-		openGraph: {
-			title: `${title} | ${COMPANY.NAME}`,
+		openGraph: pageOpenGraph({
+			title: `${title} | ${BRAND.NAME}`,
 			description,
 			url: localeUrl(lang, "/fight"),
-			siteName: COMPANY.NAME,
-		},
+			siteName: BRAND.NAME,
+		}),
 		twitter: {
 			card: "summary_large_image",
-			title: `${title} | ${COMPANY.NAME}`,
+			title: `${title} | ${BRAND.NAME}`,
 			description,
 		},
 	};

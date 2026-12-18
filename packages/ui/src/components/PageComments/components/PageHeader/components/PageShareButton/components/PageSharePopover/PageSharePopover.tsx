@@ -4,6 +4,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { errorMessage } from "@superset/i18n/errors";
 import { Building2, Globe, Lock } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
+import { useNow } from "../../../../../../../../hooks/use-now";
 import {
 	keepOpenForToasts,
 	keepOpenWhileInviting,
@@ -53,6 +54,7 @@ interface PageSharePopoverProps {
 	onSetSharedVersion: PageHeaderActions["onSetSharedVersion"];
 	currentUserId: string | undefined;
 	sharing: PageHeaderActions["sharing"];
+	now?: Date;
 	children: ReactNode;
 }
 
@@ -66,9 +68,11 @@ export function PageSharePopover({
 	onSetSharedVersion,
 	currentUserId,
 	sharing,
+	now: fixedNow,
 	children,
 }: PageSharePopoverProps) {
 	const { t } = useLingui();
+	const now = useNow(60_000, fixedNow);
 	const [busy, setBusy] = useState(false);
 
 	useFramePointerDown(useCallback(() => onOpenChange(false), [onOpenChange]));
@@ -86,6 +90,11 @@ export function PageSharePopover({
 			id: "comment",
 			label: t({ message: "Can comment" }),
 			description: t({ message: "Read the page and leave comments" }),
+		},
+		{
+			id: "edit",
+			label: t({ message: "Can edit" }),
+			description: t({ message: "Publish new versions, rename and share" }),
 		},
 	];
 
@@ -142,7 +151,9 @@ export function PageSharePopover({
 			<PopoverTrigger asChild>{children}</PopoverTrigger>
 			<PopoverContent
 				align="end"
-				className="w-[32rem] p-0"
+				collisionPadding={8}
+				className="w-[32rem] max-w-(--radix-popover-content-available-width) p-0"
+				aria-label={t({ message: "Share page" })}
 				onInteractOutside={keepOpenForToasts}
 				onEscapeKeyDown={keepOpenWhileInviting}
 			>
@@ -239,10 +250,14 @@ export function PageSharePopover({
 								)
 							}
 						>
-							<SelectTrigger size="sm" className="w-full">
+							<SelectTrigger
+								size="sm"
+								className="w-full"
+								aria-label={t({ message: "Shared version" })}
+							>
 								<SelectValue />
 							</SelectTrigger>
-							<SelectContent>
+							<SelectContent className="w-(--radix-select-trigger-width)">
 								<SelectItem value={LATEST}>
 									{latestVersion === null
 										? t({ message: "Latest" })
@@ -251,9 +266,15 @@ export function PageSharePopover({
 								{pinnable.map((entry) => {
 									const version = entry.version;
 									return (
-										<SelectItem key={version} value={String(version)}>
-											<Trans>Version {version}</Trans> ·{" "}
-											{entry.label ?? relativeTime(entry.createdAt)}
+										<SelectItem
+											key={version}
+											value={String(version)}
+											className="*:[span]:last:min-w-0"
+										>
+											<span className="truncate">
+												<Trans>Version {version}</Trans> ·{" "}
+												{entry.label ?? relativeTime(entry.createdAt, now)}
+											</span>
 										</SelectItem>
 									);
 								})}

@@ -5,10 +5,11 @@ import {
 	PageHeader,
 	type PageHeaderPage,
 	type PageHeaderVersion,
-	PageViewers,
 } from "@superset/ui/page-comments";
+import { PagePresenceStack } from "@superset/ui/presence";
 import { useMutation } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
+import { useTransition } from "react";
 import { useTRPC } from "@/trpc/react";
 import { OpenInSupersetButton } from "../OpenInSupersetButton";
 import { PageWatchBadge } from "./components/PageWatchBadge";
@@ -44,7 +45,9 @@ export function PageHeaderBar({
 	);
 	const updatePage = useMutation(trpc.page.update.mutationOptions());
 	const deletePage = useMutation(trpc.page.delete.mutationOptions());
+	const duplicatePage = useMutation(trpc.page.duplicate.mutationOptions());
 	const sharing = usePageSharing(page.id);
+	const [refreshing, startRefresh] = useTransition();
 
 	return (
 		<PageHeader
@@ -54,7 +57,7 @@ export function PageHeaderBar({
 			previewVersion={previewVersion}
 			trailing={
 				<>
-					<PageViewers pageId={page.id} className="mr-1" />
+					<PagePresenceStack pageId={page.id} viewerId={currentUserId} />
 					<OpenInSupersetButton slug={slug} />
 					<PageWatchBadge
 						slug={slug}
@@ -77,13 +80,18 @@ export function PageHeaderBar({
 				router.refresh();
 			}}
 			sharing={sharing}
-			onRefresh={() => router.refresh()}
+			refreshing={refreshing}
+			onRefresh={() => startRefresh(() => router.refresh())}
 			onPreviewVersion={(version) => {
 				router.push(version === null ? pathname : `${pathname}?v=${version}`);
 			}}
 			onDelete={async () => {
 				await deletePage.mutateAsync({ id: page.id });
 				router.replace("/");
+			}}
+			onDuplicate={async (title) => {
+				const copy = await duplicatePage.mutateAsync({ id: page.id, title });
+				router.push(`/page/${copy.slug}`);
 			}}
 		/>
 	);

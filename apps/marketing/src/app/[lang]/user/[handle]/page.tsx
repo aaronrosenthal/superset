@@ -1,4 +1,5 @@
 import { Trans, useLingui } from "@lingui/react/macro";
+import { BRAND } from "@superset/shared/brand";
 import { COMPANY } from "@superset/shared/constants";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -17,21 +18,22 @@ import { StatStrip } from "@/app/[lang]/components/StatStrip";
 import { TierObjectives } from "@/app/[lang]/components/TierObjectives";
 import { TierTube } from "@/app/[lang]/components/TierTube";
 import { TokenSplitBar } from "@/app/[lang]/components/TokenSplitBar";
-import { localeUrl, localizedAlternates } from "@/app/[lang]/metadata";
+import { localeUrl, pageOpenGraph } from "@/app/[lang]/metadata";
 import {
 	dayCount,
-	formatCount,
 	formatDayRange,
 	formatTokens,
 	formatUsd,
 } from "@/app/[lang]/utils/formatUsage";
 import { initServerI18n } from "@/app/i18n-server";
+import { profileRobots } from "@/lib/profile-indexing";
 import { AchievementShelf } from "./components/AchievementShelf";
 import { ModelMix } from "./components/ModelMix";
 import { ProfileIdentity } from "./components/ProfileIdentity";
 import { ProfileUnavailable } from "./components/ProfileUnavailable";
 import { ViewToggle } from "./components/ViewToggle";
 import { loadProfile } from "./utils/loadProfile";
+import { profileMetaDescription } from "./utils/profileMetaDescription";
 
 export const instant = false;
 
@@ -55,28 +57,22 @@ export async function generateMetadata({
 
 	const { profile } = lookup;
 	const who = profile.name ?? `@${profile.handle}`;
-	const title = `${who} · #${profile.rank} on the ${COMPANY.NAME} leaderboard`;
-	const description = `${formatTokens(profile.allTime.tokens, lang)} tokens and ${formatUsd(
-		profile.allTime.usd,
-		lang,
-	)} of API-equivalent agent usage across ${formatCount(
-		profile.models.length,
-		lang,
-	)} models.`;
-	const url = localeUrl(lang, `/${profile.handle}`);
+	const title = `${who} · #${profile.rank} on the ${BRAND.NAME} leaderboard`;
+	const description = profileMetaDescription(profile, lang);
+	const url = localeUrl("en", `/${profile.handle}`);
 
 	return {
 		title,
 		description,
-		alternates: localizedAlternates(lang, `/${profile.handle}`),
-
-		openGraph: {
+		alternates: { canonical: url },
+		robots: profileRobots(profile.rank),
+		openGraph: pageOpenGraph({
 			title,
 			description,
 			url,
-			siteName: COMPANY.NAME,
+			siteName: BRAND.NAME,
 			type: "profile",
-		},
+		}),
 		twitter: {
 			card: "summary_large_image",
 			title,
@@ -101,15 +97,13 @@ export default async function UserProfilePage({ params }: PageProps) {
 	const { profile } = lookup;
 	const colors = buildModelColors([profile.models]);
 	const shareUrl = `${COMPANY.MARKETING_URL.replace(/\/$/, "")}/${profile.handle}`;
-	const company = COMPANY.NAME;
+	const company = BRAND.NAME;
 	const profileHandle = profile.handle;
 	const rank = profile.rank;
 	const total = profile.total;
 	const tokens = formatTokens(profile.allTime.tokens, locale);
 	const days = profile.dayRange ? dayCount(profile.dayRange) : 0;
-	const shareText = t({
-		message: `I'm #${rank} on the ${company} leaderboard with ${tokens} tokens of agent usage.`,
-	});
+	const shareText = t`I'm #${rank} on the ${company} leaderboard with ${tokens} tokens of agent usage.`;
 
 	const tier = profile.factory?.tier ?? 0;
 
@@ -172,20 +166,14 @@ export default async function UserProfilePage({ params }: PageProps) {
 									message: "Rank",
 								}),
 								value: `#${rank}`,
-								hint: t({
-									message: `of ${total}`,
-								}),
+								hint: t`of ${total}`,
 							},
 							{
 								label: t({
 									message: "Tracking",
 								}),
 
-								value: profile.dayRange
-									? t({
-											message: `${days}d`,
-										})
-									: "—",
+								value: profile.dayRange ? t`${days}d` : "—",
 								hint: profile.dayRange
 									? formatDayRange(profile.dayRange, locale)
 									: undefined,

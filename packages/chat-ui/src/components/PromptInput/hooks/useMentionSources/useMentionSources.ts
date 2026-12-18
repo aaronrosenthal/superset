@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLingui } from "@lingui/react/macro";
+import { useEffect, useMemo, useState } from "react";
 import type {
 	ComposerMentionEntry,
 	ComposerMentionProvider,
@@ -10,10 +11,16 @@ export type MentionSection = {
 	entries: ComposerMentionEntry[];
 	emptyState?: string;
 	loadingState?: string;
+	error?: string;
 	isLoading: boolean;
 };
 
-function matchesQuery(entry: ComposerMentionEntry, query: string): boolean {
+export type MentionFailure = { providerId: string; name: string };
+
+export function matchesQuery(
+	entry: ComposerMentionEntry,
+	query: string,
+): boolean {
 	if (!query) return true;
 	const lowered = query.toLowerCase();
 	if (entry.label.toLowerCase().includes(lowered)) return true;
@@ -26,18 +33,18 @@ export function useMentionSources(
 	providers: ComposerMentionProvider[],
 	menuOpen: boolean,
 	query: string,
-): MentionSection[] {
+): { sections: MentionSection[]; failedProviders: MentionFailure[] } {
 	const [staticEntries, setStaticEntries] = useState<
 		Record<string, ComposerMentionEntry[]>
 	>({});
 	const [searchEntries, setSearchEntries] = useState<
 		Record<string, ComposerMentionEntry[]>
 	>({});
+	const { t } = useLingui();
 	const [searchPending, setSearchPending] = useState<Record<string, boolean>>(
 		{},
 	);
-	const providersRef = useRef(providers);
-	providersRef.current = providers;
+	const [searchFailed, setSearchFailed] = useState<Record<string, boolean>>({});
 
 	// Load static sources at mount, each time the menu opens, and whenever the
 	// providers change while it is open; cached entries stay visible while
@@ -61,21 +68,11 @@ export function useMentionSources(
 		return () => controller.abort();
 	}, [menuOpen, providers]);
 
-	// Search sources fire per keystroke; aborting the previous request replaces
-	// debouncing.
 	useEffect(() => {
 		if (!menuOpen) return;
 		const controller = new AbortController();
-		for (const provider of providersRef.current) {
+		for (const provider of providers) {
 			if (provider.source.kind !== "search") continue;
-			if (query === "") {
-				setSearchEntries((previous) => ({ ...previous, [provider.id]: [] }));
-				setSearchPending((previous) => ({
-					...previous,
-					[provider.id]: false,
-				}));
-				continue;
-			}
 			setSearchPending((previous) => ({ ...previous, [provider.id]: true }));
 			provider.source
 				.search(query, controller.signal)
@@ -84,6 +81,10 @@ export function useMentionSources(
 					setSearchEntries((previous) => ({
 						...previous,
 						[provider.id]: entries,
+					}));
+					setSearchFailed((previous) => ({
+						...previous,
+						[provider.id]: false,
 					}));
 					setSearchPending((previous) => ({
 						...previous,
@@ -96,6 +97,10 @@ export function useMentionSources(
 						...previous,
 						[provider.id]: [],
 					}));
+					setSearchFailed((previous) => ({
+						...previous,
+						[provider.id]: true,
+					}));
 					setSearchPending((previous) => ({
 						...previous,
 						[provider.id]: false,
@@ -103,9 +108,9 @@ export function useMentionSources(
 				});
 		}
 		return () => controller.abort();
-	}, [menuOpen, query]);
+	}, [menuOpen, query, providers]);
 
-	return useMemo(() => {
+	const sections = useMemo(() => {
 		const sections: MentionSection[] = [];
 		const sorted = [...providers].sort((a, b) => a.priority - b.priority);
 		for (const provider of sorted) {
@@ -122,8 +127,9 @@ export function useMentionSources(
 					});
 				}
 			} else {
-				const entries = query === "" ? [] : (searchEntries[provider.id] ?? []);
+				const entries = searchEntries[provider.id] ?? [];
 				const isLoading = searchPending[provider.id] === true;
+				const failed = searchFailed[provider.id] === true;
 				if (entries.length > 0 || query === "" || isLoading) {
 					sections.push({
 						providerId: provider.id,
@@ -131,11 +137,31 @@ export function useMentionSources(
 						entries,
 						emptyState: query === "" ? provider.source.emptyState : undefined,
 						loadingState: provider.source.loadingState,
+						error: failed ? t({ message: "Search failed" }) : undefined,
 						isLoading,
 					});
 				}
 			}
 		}
 		return sections;
-	}, [providers, staticEntries, searchEntries, searchPending, query]);
+	}, [
+		providers,
+		staticEntries,
+		searchEntries,
+		searchPending,
+		searchFailed,
+		query,
+		t,
+	]);
+
+	const failedProviders = useMemo(
+		() =>
+			[...providers]
+				.sort((a, b) => a.priority - b.priority)
+				.filter((provider) => searchFailed[provider.id] === true)
+				.map((provider) => ({ providerId: provider.id, name: provider.title })),
+		[providers, searchFailed],
+	);
+
+	return { sections, failedProviders };
 }

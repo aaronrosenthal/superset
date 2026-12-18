@@ -6,6 +6,7 @@ import {
 	HiDevicePhoneMobile,
 	HiOutlineClipboardDocumentList,
 	HiOutlineClock,
+	HiOutlineCloud,
 	HiOutlineSignal,
 	HiUsers,
 } from "react-icons/hi2";
@@ -28,7 +29,7 @@ export const PRO_FEATURES: ProFeature[] = [
 		}),
 		description: msg({
 			message:
-				"Reach this Mac from anywhere via the Superset relay, or spin up cloud workspaces. Connect from any client.",
+				"Reach this Mac from anywhere via the Paradev relay, or spin up cloud workspaces. Connect from any client.",
 		}),
 		icon: HiOutlineSignal,
 		iconColor: "text-pink-500",
@@ -67,7 +68,7 @@ export const PRO_FEATURES: ProFeature[] = [
 		}),
 		description: msg({
 			message:
-				"Track and manage tasks synced from Linear. Stay on top of your work without leaving Superset.",
+				"Track and manage tasks synced from Linear. Stay on top of your work without leaving Paradev.",
 		}),
 		icon: HiOutlineClipboardDocumentList,
 		iconColor: "text-emerald-500",
@@ -98,5 +99,18 @@ export const PRO_FEATURES: ProFeature[] = [
 		icon: HiDevicePhoneMobile,
 		iconColor: "text-red-500",
 		gradientColors: ["#7f1d1d", "#991b1b", "#450a0a", "#1a1a2e"],
+	},
+	{
+		id: "cloud-workspaces",
+		title: msg({
+			message: "Cloud Workspaces",
+		}),
+		description: msg({
+			message:
+				"Start agents in cloud workspaces that keep running when your laptop is closed. Included in every paid plan.",
+		}),
+		icon: HiOutlineCloud,
+		iconColor: "text-sky-500",
+		gradientColors: ["#0369a1", "#075985", "#0c4a6e", "#1a1a2e"],
 	},
 ];

@@ -160,11 +160,14 @@ export function ConnectorConnect({
 				}
 
 				return (
-					<div key={connection.id} className="flex items-center gap-3 p-3">
+					<div
+						key={connection.id}
+						className="flex flex-wrap items-center gap-3 p-3"
+					>
 						<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">
 							{initials(title)}
 						</span>
-						<div className="min-w-0 flex-1">
+						<div className="min-w-0 flex-1 basis-40">
 							<div className="truncate font-medium text-sm">{title}</div>
 							{connection.needsReauth ? (
 								<p className="text-amber-600 text-xs dark:text-amber-500">
@@ -178,35 +181,37 @@ export function ConnectorConnect({
 								)
 							)}
 						</div>
-						{connection.needsReauth && (
-							<Button size="sm" variant="outline" onClick={redirect}>
-								<Trans>Reconnect</Trans>
+						<div className="ml-auto flex shrink-0 items-center gap-3">
+							{connection.needsReauth && (
+								<Button size="sm" variant="outline" onClick={redirect}>
+									<Trans>Reconnect</Trans>
+								</Button>
+							)}
+							<Button
+								size="sm"
+								variant="ghost"
+								onClick={() => {
+									setRenaming(connection.id);
+									setDraftName(connection.externalUserLabel ?? "");
+								}}
+							>
+								<Trans>Rename</Trans>
 							</Button>
-						)}
-						<Button
-							size="sm"
-							variant="ghost"
-							onClick={() => {
-								setRenaming(connection.id);
-								setDraftName(connection.externalUserLabel ?? "");
-							}}
-						>
-							<Trans>Rename</Trans>
-						</Button>
-						<Button
-							size="sm"
-							variant="ghost"
-							disabled={disconnect.isPending}
-							aria-label={t({ message: `Disconnect ${title}` })}
-							onClick={() =>
-								disconnect.mutate({
-									organizationId,
-									connectionId: connection.id,
-								})
-							}
-						>
-							<Unplug className="size-4" />
-						</Button>
+							<Button
+								size="sm"
+								variant="ghost"
+								disabled={disconnect.isPending}
+								aria-label={t({ message: `Disconnect ${title}` })}
+								onClick={() =>
+									disconnect.mutate({
+										organizationId,
+										connectionId: connection.id,
+									})
+								}
+							>
+								<Unplug className="size-4" />
+							</Button>
+						</div>
 					</div>
 				);
 			})}
@@ -246,7 +251,7 @@ export function ConnectorConnect({
 			{/* Answers "should I grant this?", which is decided once. Shown only
 			    before the first grant, like the desktop dialog — this screen is
 			    reached from a share link, where the person may not know what
-			    Superset is about to be allowed to do. */}
+			    Paradev is about to be allowed to do. */}
 			{connections.length === 0 && (
 				<div className="divide-y divide-border rounded-lg border">
 					<div className="px-4 py-3">
@@ -255,7 +260,7 @@ export function ConnectorConnect({
 						</div>
 						<p className="mt-0.5 text-muted-foreground text-xs">
 							<Trans>
-								Superset only receives the permissions this connector asks for.
+								Paradev only receives the permissions this connector asks for.
 								Disconnect at any time to revoke them.
 							</Trans>
 						</p>
@@ -266,7 +271,7 @@ export function ConnectorConnect({
 						</div>
 						<p className="mt-0.5 text-muted-foreground text-xs">
 							<Trans>
-								Tokens are held by Superset and attached to requests there. They
+								Tokens are held by Paradev and attached to requests there. They
 								are never written into your local agent config.
 							</Trans>
 						</p>

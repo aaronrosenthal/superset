@@ -111,11 +111,11 @@ export const ROADMAP_ITEMS: RoadmapItem[] = [
 	{
 		id: "superset-teams",
 		title: msg({
-			message: "Superset Teams",
+			message: "Paradev Teams",
 		}),
 		description: msg({
 			message:
-				"Shared settings and simpler membership for teams that work in Superset together.",
+				"Shared settings and simpler membership for teams that work in Paradev together.",
 		}),
 		category: "Platform",
 		status: "next",
@@ -304,7 +304,7 @@ export const ROADMAP_ITEMS: RoadmapItem[] = [
 		}),
 		description: msg({
 			message:
-				"Scheduled and event-triggered agents (cron, GitHub events, webhooks) with ready-made templates.",
+				"Scheduled and event-triggered agents (cron, GitHub, Slack, Linear, Sentry, Notion, Microsoft Teams, webhooks) with ready-made templates.",
 		}),
 		category: "Agents",
 		status: "shipped",
@@ -343,13 +343,26 @@ export const ROADMAP_ITEMS: RoadmapItem[] = [
 		href: "/changelog/2026-09-28-file-editing-instant-workspaces",
 	},
 	{
+		id: "android-app",
+		title: msg({
+			message: "Android app",
+		}),
+		description: msg({
+			message:
+				"Monitor, steer, and unblock your agents from your Android phone.",
+		}),
+		category: "Mobile",
+		status: "shipped",
+		shippedDate: "Nov 2026",
+	},
+	{
 		id: "in-app-pr-merge",
 		title: msg({
 			message: "In-app PR merge",
 		}),
 		description: msg({
 			message:
-				"Merge pull requests without leaving Superset, plus a round of chat fixes and polish.",
+				"Merge pull requests without leaving Paradev, plus a round of chat fixes and polish.",
 		}),
 		category: "Desktop",
 		status: "shipped",
@@ -364,7 +377,7 @@ export const ROADMAP_ITEMS: RoadmapItem[] = [
 		}),
 		description: msg({
 			message:
-				"Review pull requests inside Superset: diff pane, agent-assisted review, act on comments directly.",
+				"Review pull requests inside Paradev: diff pane, agent-assisted review, act on comments directly.",
 		}),
 		category: "Desktop",
 		status: "shipped",
@@ -411,7 +424,7 @@ export const ROADMAP_ITEMS: RoadmapItem[] = [
 		category: "Desktop",
 		status: "shipped",
 		shippedDate: "Aug 2026",
-		pr: "https://github.com/superset-sh/superset/pull/5731",
+		pr: "https://github.com/paradevai/paradev/pull/5731",
 	},
 	{
 		id: "stability-pass",

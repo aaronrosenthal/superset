@@ -1,3 +1,4 @@
+import { caughtToolFailure } from "../../proxy/tool-outcome";
 import type { ToolDefinition, ToolResult } from "./types";
 
 const API = "https://slack.com/api";
@@ -9,7 +10,7 @@ interface SlackResponse {
 	[key: string]: unknown;
 }
 
-async function slack(
+export async function slack(
 	accessToken: string,
 	method: string,
 	params: Record<string, unknown> = {},
@@ -40,6 +41,11 @@ async function slack(
 		},
 	);
 
+	if (response.status >= 500)
+		throw Object.assign(
+			new Error(`Slack API error: ${response.status} ${response.statusText}`),
+			{ code: response.status },
+		);
 	const payload = (await response.json()) as SlackResponse;
 	if (!payload.ok) {
 		const rejected = ["invalid_auth", "token_revoked", "account_inactive"];
@@ -55,7 +61,7 @@ function text(value: string): ToolResult {
 	return { content: [{ type: "text", text: value }] };
 }
 
-interface SlackMessage {
+export interface SlackMessage {
 	ts?: string;
 	user?: string;
 	username?: string;
@@ -85,7 +91,7 @@ interface SlackChannel {
 	purpose?: { value?: string };
 }
 
-interface SlackUser {
+export interface SlackUser {
 	id: string;
 	name?: string;
 	real_name?: string;
@@ -944,11 +950,6 @@ export async function callTool(
 		}
 	} catch (error) {
 		if ((error as { code?: unknown }).code === 401) throw error;
-		return {
-			...text(
-				`Error: ${error instanceof Error ? error.message : String(error)}`,
-			),
-			isError: true,
-		};
+		return caughtToolFailure(error);
 	}
 }

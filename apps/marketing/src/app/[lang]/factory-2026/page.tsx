@@ -5,7 +5,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GridCross } from "@/app/[lang]/blog/components/GridCross";
 import { DownloadLink } from "@/app/[lang]/components/DownloadLink";
-import { localeUrl, localizedAlternates } from "@/app/[lang]/metadata";
+import {
+	localeUrl,
+	localizedAlternates,
+	pageOpenGraph,
+} from "@/app/[lang]/metadata";
 import { initServerI18n } from "@/app/i18n-server";
 import { AttentionChart } from "./components/AttentionChart";
 import { ForecastChart } from "./components/ForecastChart";
@@ -35,21 +39,21 @@ export async function generateMetadata(): Promise<Metadata> {
 		title,
 		description,
 		alternates: localizedAlternates(lang, "/factory-2026"),
-		openGraph: {
+		openGraph: pageOpenGraph({
 			title: i18n._(
 				msg({
-					message: "Factory 2026 | Superset",
+					message: "Factory 2026 | Paradev",
 				}),
 			),
 			description,
 			url: localeUrl(lang, "/factory-2026"),
 			images: ["/og-image.png"],
-		},
+		}),
 		twitter: {
 			card: "summary_large_image",
 			title: i18n._(
 				msg({
-					message: "Factory 2026 | Superset",
+					message: "Factory 2026 | Paradev",
 				}),
 			),
 			description,
@@ -237,8 +241,8 @@ export default async function Factory2026Page() {
 					</h2>
 					<p className="text-muted-foreground mt-3 max-w-lg mx-auto leading-relaxed">
 						<Trans>
-							Superset is the workbench for the F3 to F4 transition: parallel
-							agents in isolated workspaces, fleets you can actually supervise,
+							Paradev is the workbench for the F3 to F4 transition: parallel
+							agents on separate branches, fleets you can actually supervise,
 							and a review surface for code you did not write.
 						</Trans>
 					</p>
@@ -247,7 +251,7 @@ export default async function Factory2026Page() {
 							source="factory_2026"
 							className="bg-foreground text-background px-6 py-3 text-sm font-normal transition-colors hover:bg-brand hover:text-white"
 						>
-							<Trans>Download Superset</Trans>
+							<Trans>Download Paradev</Trans>
 						</DownloadLink>
 						<Link
 							href="/changelog"
